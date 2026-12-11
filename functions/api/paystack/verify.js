@@ -62,7 +62,12 @@ export async function onRequest({ request, env }) {
     const orderItems = await env.DB.prepare('SELECT product_id, quantity FROM order_items WHERE order_id = ?').bind(order.id).all();
     const statements = [env.DB.prepare(`UPDATE orders SET payment_status = 'paid', status = 'approved', updated_at = CURRENT_TIMESTAMP WHERE id = ? AND payment_status != 'paid'`).bind(order.id)];
     for (const item of orderItems.results || []) statements.push(env.DB.prepare('UPDATE products SET stock = MAX(0, stock - ?) WHERE id = ?').bind(item.quantity, item.product_id));
-    await env.DB.batch(statements);
+    try {
+      await env.DB.batch(statements);
+    } catch (error) {
+      await env.DB.prepare('DELETE FROM processed_webhooks WHERE idempotency_key=?').bind('paystack:' + reference).run().catch(() => {});
+      throw error;
+    }
 
     return json({
       ok: true,
