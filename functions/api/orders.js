@@ -66,7 +66,7 @@ export async function onRequest({ request, env }) {
         SELECT ci.product_id, ci.quantity, p.name AS product_name, p.price, p.stock
         FROM cart_items ci
         JOIN products p ON p.id = ci.product_id
-        WHERE ci.user_id = ? AND p.lower(status) IN ('active','approved')
+        WHERE ci.user_id = ? AND lower(p.status) IN ('active','approved')
       `).bind(user.id).all();
 
       const items = cart.results || [];
