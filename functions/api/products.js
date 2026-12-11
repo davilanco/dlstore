@@ -78,9 +78,8 @@ async function handler({ request, env }) {
         user.role === 'admin' ? 'active' : 'pending';
 
       const category = [
-        'locally-made',
-        'imported',
-        'others'
+        'fashion', 'electronics', 'home', 'beauty',
+        'locally-made', 'imported', 'others'
       ].includes(data.category)
         ? data.category
         : 'others';
