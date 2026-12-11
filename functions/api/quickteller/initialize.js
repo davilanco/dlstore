@@ -11,15 +11,9 @@ export async function onRequest({request,env}) {
     const data=await body(request);
     const items=Array.isArray(data.items)?data.items:[];
     if(!items.length||items.length>30)return json({error:'Your bag is empty or too large.'},400);
-    let total=0;const lines=[];
-    for(const item of items){
-      const id=String(item.productId||item.id||'');
-      const quantity=Math.floor(Number(item.quantity)||0);
-      if(!id||quantity<1||quantity>20)return json({error:'Invalid product or quantity.'},400);
-      const product=await env.DB.prepare("SELECT id,name,price,stock FROM products WHERE id=? AND lower(status) IN ('active','approved')").bind(id).first();
-      if(!product||Number(product.stock)<quantity)return json({error:'A product is unavailable or has insufficient stock.'},409);
-      total+=Number(product.price)*quantity;lines.push({...product,quantity});
-    }
+    let total=0;const lines=[];const quantities=new Map();
+    for(const item of items){const id=String(item.productId||item.id||'').trim();const quantity=Number(item.quantity);if(!id||!Number.isSafeInteger(quantity)||quantity<1||quantity>20)return json({error:'Invalid product or quantity.'},400);const combined=(quantities.get(id)||0)+quantity;if(combined>20)return json({error:'Maximum quantity per product is 20.'},400);quantities.set(id,combined);}
+    for(const [id,quantity] of quantities){const product=await env.DB.prepare("SELECT id,name,price,stock FROM products WHERE id=? AND lower(status) IN ('active','approved')").bind(id).first();if(!product||Number(product.stock)<quantity)return json({error:'A product is unavailable or has insufficient stock.'},409);total+=Number(product.price)*quantity;lines.push({...product,quantity});}
     const customer=data.customer||{};
     const name=String(customer.name||user.name||'').trim();
     const email=String(customer.email||user.email||'').trim();
