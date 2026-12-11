@@ -131,7 +131,7 @@ export async function onRequestPost({ request, env }) {
 
     // Update the local order and decrement inventory exactly once for this webhook reference.
     const orderItems = await env.DB.prepare('SELECT product_id, quantity FROM order_items WHERE order_id = ?').bind(order.id).all();
-    const statements = [env.DB.prepare(`UPDATE orders SET payment_status = 'paid', status = 'approved', updated_at = CURRENT_TIMESTAMP WHERE id = ? AND payment_status != 'paid'`).bind(order.id)];
+    const statements = [env.DB.prepare(`UPDATE orders SET payment_status = 'paid', status = 'approved', updated_at = CURRENT_TIMESTAMP WHERE id = ? AND payment_status != 'paid'`).bind(order.id), env.DB.prepare(`INSERT INTO order_tracking_events(id,order_id,status,note,created_by) VALUES(?,?,?,?,NULL)`).bind(crypto.randomUUID(),order.id,'paid','Paystack payment verified by webhook.')];
     for (const item of orderItems.results || []) statements.push(env.DB.prepare('UPDATE products SET stock = MAX(0, stock - ?) WHERE id = ?').bind(item.quantity, item.product_id));
     try {
       await env.DB.batch(statements);
