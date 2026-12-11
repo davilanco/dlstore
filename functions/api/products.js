@@ -39,11 +39,11 @@ async function handler({ request, env }) {
 
         : user && user.role === 'admin'
           ? env.DB.prepare(
-              'SELECT id,name,description,price,image,category,stock,status FROM products ORDER BY created_at DESC'
+              'SELECT id,name,description,price,image,category,stock,status,created_at FROM products ORDER BY created_at DESC'
             )
 
           : env.DB.prepare(
-              "SELECT id,name,description,price,image,category,stock,status FROM products WHERE lower(status) IN ('active','approved') ORDER BY created_at DESC"
+              "SELECT id,name,description,price,image,category,stock,status,created_at FROM products WHERE lower(status) IN ('active','approved') ORDER BY created_at DESC"
             );
 
       const result = await query.all();
