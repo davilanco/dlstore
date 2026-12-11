@@ -34,8 +34,8 @@ export async function onRequest({request,env}) {
     for(const item of lines) statements.push(env.DB.prepare('INSERT INTO order_items(id,order_id,product_id,product_name,unit_price,quantity) VALUES(?,?,?,?,?,?)').bind(uid(),orderId,item.id,item.name,item.price,item.quantity));
     await env.DB.batch(statements);
     const live=String(env.QUICKTELLER_MODE||'TEST').toUpperCase()==='LIVE';
-    const checkoutUrl=live?'https://newwebpay.interswitchng.com/collections/w/pay':'https://sandbox.interswitchng.com/collections/w/pay';
+    const checkoutUrl=live?'https://newwebpay.interswitchng.com/collections/w/pay':'https://newwebpay-sandbox.interswitchng.com/collections/w/pay';
     const redirect=new URL('/api/quickteller/callback',new URL(request.url).origin).href;
-    return json({ok:true,checkout_url:checkoutUrl,fields:{merchant_code:env.QUICKTELLER_MERCHANT_CODE,pay_item_id:env.QUICKTELLER_PAY_ITEM_ID,site_redirect_url:redirect,txn_ref:reference,amount:String(amount),currency:'566',cust_name:name,cust_email:email,cust_id:user.id,pay_item_name:'Davilanco order'}});
+    return json({ok:true,checkout_url:checkoutUrl,fields:{merchant_code:env.QUICKTELLER_MERCHANT_CODE,pay_item_id:env.QUICKTELLER_PAY_ITEM_ID,site_redirect_url:redirect,txn_ref:reference,amount:String(amount),currency:'566',cust_name:name,cust_email:email,cust_id:user.id,cust_mobile_no:phone,pay_item_name:'Davilanco order',payment_response_type:'POST'}});
   } catch(error){return fail(error);}
 }
