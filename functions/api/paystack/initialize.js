@@ -68,7 +68,9 @@ export async function onRequest({ request, env }) {
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(customer.email || '')) ||
       !customer.name ||
       !customer.phone ||
-      !customer.address
+      !customer.address ||
+      !customer.city ||
+      !customer.state
     ) {
       return json({ error: 'Complete delivery details.' }, 400);
     }
