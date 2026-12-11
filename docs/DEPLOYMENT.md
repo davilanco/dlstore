@@ -13,9 +13,12 @@
 - `PAYSTACK_SECRET_KEY`: Paystack server-side initialize and verify.
 - `QUICKTELLER_MERCHANT_CODE`, `QUICKTELLER_PAY_ITEM_ID`, `QUICKTELLER_MODE` (`TEST` or `LIVE`): Interswitch Web Checkout.
 - `BANK_TRANSFER_BANK_NAME`, `BANK_TRANSFER_ACCOUNT_NAME`, `BANK_TRANSFER_ACCOUNT_NUMBER` (10 digits), optional `BANK_TRANSFER_INSTRUCTIONS`: manual transfer instructions.
-- AliExpress credentials and encryption key names must match the existing AliExpress helper configuration in `functions/lib/auth.js` and the copied integration routes.
+- `ALIEXPRESS_APP_KEY`, `ALIEXPRESS_APP_SECRET`, `ALIEXPRESS_TOKEN_ENCRYPTION_KEY`: AliExpress OAuth/API credentials and at-rest token encryption.
 
 Never commit secrets or local `.dev.vars` files.
+
+## Initial administrator
+After creating and verifying the owner's account, assign the first administrator role through the protected Cloudflare D1 console. Do not expose a public registration option for the `admin` role. Verify the account identity before changing the role.
 
 ## Database safety
 1. Back up the existing D1 database.
