@@ -19,12 +19,13 @@ export async function onRequest({request,env}) {
     const email=String(customer.email||user.email||'').trim();
     const phone=String(customer.phone||'').trim();
     const address=String(customer.address||'').trim();
+    const city=String(customer.city||'').trim();
     const state=String(customer.state||'').trim();
-    if(!name||!email||!phone||!address||!state)return json({error:'Complete your name, email, phone and delivery address.'},400);
+    if(!name||!email||!phone||!address||!city||!state)return json({error:'Complete your name, email, phone and delivery address.'},400);
     const orderId=uid();
     const reference='DVLQ-'+crypto.randomUUID();
     const amount=Math.round(total*100);
-    const statements=[env.DB.prepare("INSERT INTO orders(id,user_id,order_number,total,payment_status,payment_reference,status,customer_name,customer_email,customer_phone,delivery_address,delivery_city,delivery_state,note) VALUES(?,?,?,?,? ,? ,?,?,?,?,?,?,?,?)").bind(orderId,user.id,reference,total,'pending',reference,'pending',name.slice(0,100),email.slice(0,200),phone.slice(0,40),address.slice(0,500),'',state.slice(0,100),'')];
+    const statements=[env.DB.prepare("INSERT INTO orders(id,user_id,order_number,total,payment_status,payment_reference,status,customer_name,customer_email,customer_phone,delivery_address,delivery_city,delivery_state,note) VALUES(?,?,?,?,? ,? ,?,?,?,?,?,?,?,?)").bind(orderId,user.id,reference,total,'pending',reference,'pending',name.slice(0,100),email.slice(0,200),phone.slice(0,40),address.slice(0,500),city.slice(0,100),state.slice(0,100),'')];
     for(const item of lines) statements.push(env.DB.prepare('INSERT INTO order_items(id,order_id,product_id,product_name,unit_price,quantity) VALUES(?,?,?,?,?,?)').bind(uid(),orderId,item.id,item.name,item.price,item.quantity));
     await env.DB.batch(statements);
     const live=String(env.QUICKTELLER_MODE||'TEST').toUpperCase()==='LIVE';
