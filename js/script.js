@@ -46,6 +46,8 @@
     const status=$('#productStatus');if(status)status.textContent=shown.length+' product'+(shown.length===1?'':'s');
   }
   function initNavigation(){
+    const accountLink=$('.header-link');if(accountLink)request('/api/session').then(d=>{if(d.user){accountLink.textContent='My account';accountLink.href=d.user.role==='admin'?'/admin/':d.user.role==='seller'?'/seller/':'/dashboard/';}}).catch(()=>{});
+    $('#subscribeForm')?.addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,msg=$('#subscribeMessage');try{await request('/api/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:form.elements.email.value.trim()})});msg.textContent='You are subscribed. Thank you!';form.reset();}catch(error){msg.textContent=error.message;}});
     const toggle=$('#menuToggle'),nav=$('#mainNav');toggle?.addEventListener('click',()=>{const open=nav.classList.toggle('open');toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'Close menu':'Open menu');});
     $('#searchForm')?.addEventListener('submit',e=>{e.preventDefault();document.querySelector('#shop')?.scrollIntoView({behavior:'smooth'});renderProducts();});
     $('#searchInput')?.addEventListener('input',renderProducts);
