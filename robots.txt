@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard/
+Disallow: /seller/
+Disallow: /admin/
+Disallow: /api/
+Sitemap: https://shop.davilanco.com/sitemap.xml
