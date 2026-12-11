@@ -90,12 +90,13 @@ export async function onRequest({ request, env }) {
       }
 
       const order = await env.DB.prepare(
-        'SELECT id FROM orders WHERE id = ?'
+        'SELECT id,payment_status,status FROM orders WHERE id = ?'
       ).bind(data.orderId).first();
 
-      if (!order) {
-        return json({ error: 'Order not found.' }, 404);
-      }
+      if (!order) return json({ error: 'Order not found.' }, 404);
+      if (order.status === 'cancelled') return json({ error: 'This order has already been cancelled.' }, 409);
+      if (data.status !== 'cancelled' && order.payment_status !== 'paid') return json({ error: 'An unpaid order cannot be approved or shipped.' }, 409);
+      if (data.status === 'cancelled' && order.payment_status === 'paid') return json({ error: 'Paid-order cancellation requires a separate refund and inventory workflow. Do not cancel it here.' }, 409);
 
       // Sellers may only update orders containing exclusively
       // products belonging to their own store.
