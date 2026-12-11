@@ -22,6 +22,6 @@ Cloudflare Pages Functions are kept under `functions/api/`; reusable auth, payme
 - AliExpress OAuth, product import, freight, supplier orders and tracking.
 
 ## Before deployment
-Read `docs/DEPLOYMENT.md`, `docs/QUICKTELLER.md`, and `migrations/README.md`. Back up and inspect the existing D1 schema before applying migrations. The only new migration currently supplied creates order tracking tables; it does not alter existing tables.
+Read `docs/DEPLOYMENT.md`, `docs/QUICKTELLER.md`, and `migrations/README.md`. Back up and inspect the existing D1 schema before applying migrations. The only new migration currently supplied creates missing cart, stock-request and tracking tables; it does not alter existing tables.
 
 Never commit secrets or local environment files. Do not reset the existing D1 database.
