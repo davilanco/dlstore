@@ -1,0 +1,43 @@
+# Davilanco deployment checklist
+
+## Platform
+- Frontend: Cloudflare Pages from this repository's root.
+- API: same-origin Cloudflare Pages Functions under `/api/*` for this phase. The separate `api.davilanco.com` migration is intentionally deferred.
+- Database: bind the existing D1 database as `DB`. Do not run a destructive reset or apply a baseline schema over existing data.
+- Static assets: shared frontend files remain at `css/style.css` and `js/script.js`.
+
+## Required environment bindings/secrets
+- `DB`: D1 binding.
+- `RESEND_API_KEY`, optional `FROM_EMAIL`: verification email.
+- `PAYSTACK_SECRET_KEY`: Paystack server-side initialize and verify.
+- `QUICKTELLER_MERCHANT_CODE`, `QUICKTELLER_PAY_ITEM_ID`, `QUICKTELLER_MODE` (`TEST` or `LIVE`): Interswitch Web Checkout.
+- `BANK_TRANSFER_BANK_NAME`, `BANK_TRANSFER_ACCOUNT_NAME`, `BANK_TRANSFER_ACCOUNT_NUMBER` (10 digits), optional `BANK_TRANSFER_INSTRUCTIONS`: manual transfer instructions.
+- AliExpress credentials and encryption key names must match the existing AliExpress helper configuration in `functions/lib/auth.js` and the copied integration routes.
+
+Never commit secrets or local `.dev.vars` files.
+
+## Database safety
+1. Back up the existing D1 database.
+2. Inspect the live schema for users, sessions, products, orders, order_items, cart_items, seller_applications, messages, processed_webhooks, stock_requests and AliExpress tables.
+3. Confirm that the existing schema matches the SQL assumptions in the functions.
+4. `migrations/0002_order_tracking.sql` creates only two new tracking tables with `IF NOT EXISTS`; it does not modify existing tables.
+5. Apply that migration only after the backup and schema review.
+
+## Payment testing
+- Use Paystack test credentials and Quickteller TEST mode first.
+- Confirm exact amount, currency and transaction reference server-side.
+- Test duplicate callbacks and browser refreshes.
+- For bank transfer, confirm the bank statement before using the admin confirmation action.
+- Do not enable live payments until merchant accounts and callbacks are validated end-to-end.
+
+## Pre-launch checks
+- Verify registration, resend cooldown and one-time email verification.
+- Verify cookie sessions and logout.
+- Verify product listing, cart sync across signed-in devices, checkout and order history.
+- Verify seller application review, product moderation, stock requests and order tracking.
+- Verify admin access controls and all admin actions.
+- Verify AliExpress OAuth, token refresh, import, freight quotes, supplier approval and webhooks.
+- Review the privacy/terms drafts and add the actual company contact and refund/delivery policies.
+- Run browser tests on mobile and desktop and inspect Cloudflare Pages function logs.
+
+No live D1 migration, Cloudflare deployment, merchant configuration or production transaction is performed by these repository changes.
