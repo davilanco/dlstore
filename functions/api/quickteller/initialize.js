@@ -16,7 +16,7 @@ export async function onRequest({request,env}) {
       const id=String(item.productId||item.id||'');
       const quantity=Math.floor(Number(item.quantity)||0);
       if(!id||quantity<1||quantity>20)return json({error:'Invalid product or quantity.'},400);
-      const product=await env.DB.prepare("SELECT id,name,price,stock FROM products WHERE id=? AND status='active'").bind(id).first();
+      const product=await env.DB.prepare("SELECT id,name,price,stock FROM products WHERE id=? AND lower(status) IN ('active','approved')").bind(id).first();
       if(!product||Number(product.stock)<quantity)return json({error:'A product is unavailable or has insufficient stock.'},409);
       total+=Number(product.price)*quantity;lines.push({...product,quantity});
     }
