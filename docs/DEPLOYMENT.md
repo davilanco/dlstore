@@ -8,6 +8,7 @@
 
 ## Required environment bindings/secrets
 - `DB`: D1 binding.
+- `PRODUCT_IMAGES`: R2 bucket binding for seller-uploaded product images. Set the bucket's public access policy only if you intend to serve it directly; this app currently serves uploaded images through `/api/uploads/image`.
 - `RESEND_API_KEY`, optional `FROM_EMAIL`: verification email.
 - `PAYSTACK_SECRET_KEY`: Paystack server-side initialize and verify.
 - `QUICKTELLER_MERCHANT_CODE`, `QUICKTELLER_PAY_ITEM_ID`, `QUICKTELLER_MODE` (`TEST` or `LIVE`): Interswitch Web Checkout.
