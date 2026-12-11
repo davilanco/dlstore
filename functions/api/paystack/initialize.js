@@ -42,27 +42,24 @@ export async function onRequest({ request, env }) {
 
     let total = 0;
     const lines = [];
-
+    const quantities = new Map();
     for (const item of items) {
+      const productId = String(item.productId || item.id || '').trim();
+      const quantity = Number(item.quantity);
+      if (!productId || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 20) return json({error:'Invalid product or quantity.'},400);
+      const combined = (quantities.get(productId) || 0) + quantity;
+      if (combined > 20) return json({error:'Maximum quantity per product is 20.'},400);
+      quantities.set(productId,combined);
+    }
+    for (const [productId,quantity] of quantities) {
       const product = await env.DB.prepare(`
         SELECT id, name, price, stock
         FROM products
         WHERE id = ? AND lower(status) IN ('active','approved')
-      `).bind(item.productId).first();
-
-      const quantity = Math.max(
-        1,
-        Math.min(20, Math.floor(Number(item.quantity) || 1))
-      );
-
-      if (!product || product.stock < quantity) {
-        return json({
-          error: 'Product unavailable or insufficient stock.'
-        }, 409);
-      }
-
-      total += product.price * quantity;
-      lines.push({ ...product, qty: quantity });
+      `).bind(productId).first();
+      if (!product || Number(product.stock) < quantity) return json({error:'Product unavailable or insufficient stock.'},409);
+      total += Number(product.price) * quantity;
+      lines.push({...product,qty:quantity});
     }
 
     const customer = data.customer || {};
