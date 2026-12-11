@@ -457,7 +457,7 @@ return json({
 
       if (
         !data.productId ||
-        !['active', 'approved', 'rejected', 'archived', 'pending'].includes(data.status)
+        !['active', 'rejected', 'archived', 'pending'].includes(data.status)
       ) {
         return json({
           error: 'Valid productId and status required.'
