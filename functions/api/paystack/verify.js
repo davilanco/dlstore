@@ -55,6 +55,8 @@ export async function onRequest({ request, env }) {
       }, 402);
     }
 
+    const marker = await env.DB.prepare("INSERT OR IGNORE INTO processed_webhooks(idempotency_key,event_type) VALUES(?,'paystack.verify')").bind('paystack:' + reference).run();
+    if (!marker.meta?.changes) return json({ ok: true, already_paid: true, orderId: order.order_number, payment_status: 'paid' });
     const orderItems = await env.DB.prepare('SELECT product_id, quantity FROM order_items WHERE order_id = ?').bind(order.id).all();
     const statements = [env.DB.prepare(`UPDATE orders SET payment_status = 'paid', status = 'approved', updated_at = CURRENT_TIMESTAMP WHERE id = ? AND payment_status != 'paid'`).bind(order.id)];
     for (const item of orderItems.results || []) statements.push(env.DB.prepare('UPDATE products SET stock = MAX(0, stock - ?) WHERE id = ?').bind(item.quantity, item.product_id));
