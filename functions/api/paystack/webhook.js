@@ -126,14 +126,11 @@ export async function onRequestPost({ request, env }) {
       });
     }
 
-    // Update the local order.
-    await env.DB.prepare(`
-      UPDATE orders
-      SET payment_status = 'paid',
-          status = 'approved',
-          updated_at = CURRENT_TIMESTAMP
-      WHERE id = ?
-    `).bind(order.id).run();
+    // Update the local order and decrement inventory exactly once for this webhook reference.
+    const orderItems = await env.DB.prepare('SELECT product_id, quantity FROM order_items WHERE order_id = ?').bind(order.id).all();
+    const statements = [env.DB.prepare(`UPDATE orders SET payment_status = 'paid', status = 'approved', updated_at = CURRENT_TIMESTAMP WHERE id = ? AND payment_status != 'paid'`).bind(order.id)];
+    for (const item of orderItems.results || []) statements.push(env.DB.prepare('UPDATE products SET stock = MAX(0, stock - ?) WHERE id = ?').bind(item.quantity, item.product_id));
+    await env.DB.batch(statements);
 
     return json({
       received: true,
