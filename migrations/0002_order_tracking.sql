@@ -1,5 +1,35 @@
--- Additive order tracking support. Safe to apply to an existing database:
--- this migration creates new tables only and does not alter or delete existing data.
+-- Additive commerce support for existing Davilanco D1 databases.
+-- All tables use IF NOT EXISTS; existing tables and rows are not altered.
+
+CREATE TABLE IF NOT EXISTS cart_items (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  product_id TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  quantity INTEGER NOT NULL CHECK(quantity > 0),
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(user_id, product_id)
+);
+CREATE INDEX IF NOT EXISTS cart_items_user_updated_idx
+  ON cart_items(user_id, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS stock_requests (
+  id TEXT PRIMARY KEY,
+  product_id TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  seller_id TEXT NOT NULL REFERENCES users(id),
+  adjustment_type TEXT NOT NULL CHECK(adjustment_type IN ('increase','reduce')),
+  quantity INTEGER NOT NULL CHECK(quantity > 0),
+  reason TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  reviewed_by TEXT REFERENCES users(id),
+  reviewed_at TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS stock_requests_status_idx
+  ON stock_requests(status, created_at DESC);
+CREATE INDEX IF NOT EXISTS stock_requests_seller_idx
+  ON stock_requests(seller_id, created_at DESC);
+
 CREATE TABLE IF NOT EXISTS order_tracking (
   order_id TEXT PRIMARY KEY REFERENCES orders(id) ON DELETE CASCADE,
   tracking_number TEXT NOT NULL DEFAULT '',
