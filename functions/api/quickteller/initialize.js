@@ -5,6 +5,8 @@ export async function onRequest({request,env}) {
   try {
     if (request.method !== 'POST') return json({error:'Method not allowed.'},405);
     const user=await requireUser(request,env);
+    const account=await env.DB.prepare('SELECT email_verified_at FROM users WHERE id=?').bind(user.id).first();
+    if(!account?.email_verified_at)return json({error:'Verify your email address before making payment.'},403);
     if (!env.QUICKTELLER_MERCHANT_CODE || !env.QUICKTELLER_PAY_ITEM_ID) return json({error:'Quickteller is not configured for this store.'},503);
     const data=await body(request);
     const items=Array.isArray(data.items)?data.items:[];
@@ -33,7 +35,7 @@ export async function onRequest({request,env}) {
     await env.DB.batch(statements);
     const live=String(env.QUICKTELLER_MODE||'TEST').toUpperCase()==='LIVE';
     const checkoutUrl=live?'https://newwebpay.interswitchng.com/collections/w/pay':'https://sandbox.interswitchng.com/collections/w/pay';
-    const redirect=new URL('/payment-success.html',new URL(request.url).origin).href;
+    const redirect=new URL('/api/quickteller/callback',new URL(request.url).origin).href;
     return json({ok:true,checkout_url:checkoutUrl,fields:{merchant_code:env.QUICKTELLER_MERCHANT_CODE,pay_item_id:env.QUICKTELLER_PAY_ITEM_ID,site_redirect_url:redirect,txn_ref:reference,amount:String(amount),currency:'566',cust_name:name,cust_email:email,cust_id:user.id,pay_item_name:'Davilanco order'}});
   } catch(error){return fail(error);}
 }
