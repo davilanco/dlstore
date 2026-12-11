@@ -30,6 +30,8 @@ export async function onRequest({ request, env }) {
       return json({ error: 'Order not found.' }, 404);
     }
 
+    if (order.payment_status === 'paid') return json({ ok: true, already_paid: true, orderId: order.order_number, payment_status: 'paid' });
+
     const response = await fetch(
       'https://api.paystack.co/transaction/verify/' +
       encodeURIComponent(reference),
@@ -53,13 +55,10 @@ export async function onRequest({ request, env }) {
       }, 402);
     }
 
-    await env.DB.prepare(`
-      UPDATE orders
-      SET payment_status = 'paid',
-          status = 'approved',
-          updated_at = CURRENT_TIMESTAMP
-      WHERE id = ?
-    `).bind(order.id).run();
+    const orderItems = await env.DB.prepare('SELECT product_id, quantity FROM order_items WHERE order_id = ?').bind(order.id).all();
+    const statements = [env.DB.prepare(`UPDATE orders SET payment_status = 'paid', status = 'approved', updated_at = CURRENT_TIMESTAMP WHERE id = ? AND payment_status != 'paid'`).bind(order.id)];
+    for (const item of orderItems.results || []) statements.push(env.DB.prepare('UPDATE products SET stock = MAX(0, stock - ?) WHERE id = ?').bind(item.quantity, item.product_id));
+    await env.DB.batch(statements);
 
     return json({
       ok: true,
