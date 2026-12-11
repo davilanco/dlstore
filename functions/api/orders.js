@@ -27,7 +27,7 @@ export async function onRequest({ request, env }) {
       const marker = await env.DB.prepare("INSERT OR IGNORE INTO processed_webhooks(idempotency_key,event_type) VALUES(?,'manual.bank_transfer')").bind(key).run();
       if (!marker.meta?.changes) return json({error:'This transfer confirmation is already being processed. Refresh the order.'},409);
       try {
-        const statements = [env.DB.prepare("UPDATE orders SET payment_status='paid',status='approved',updated_at=CURRENT_TIMESTAMP WHERE id=? AND payment_status='pending'").bind(orderId)];
+        const statements = [env.DB.prepare("UPDATE orders SET payment_status='paid',status='approved',updated_at=CURRENT_TIMESTAMP WHERE id=? AND payment_status='pending'").bind(orderId),env.DB.prepare("INSERT INTO order_tracking_events(id,order_id,status,note,created_by) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),orderId,'paid','Bank transfer receipt manually confirmed by administrator.',admin.id)];
         for (const item of items.results || []) statements.push(env.DB.prepare('UPDATE products SET stock=stock-? WHERE id=? AND stock>=?').bind(item.quantity,item.product_id,item.quantity));
         const results = await env.DB.batch(statements);
         if (!results[0]?.meta?.changes || results.slice(1).some(x => !x.meta?.changes)) throw new Error('The order or stock changed before confirmation completed.');
