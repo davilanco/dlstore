@@ -1,20 +1,27 @@
 # Davilanco Store
 
-A production-oriented Nigerian e-commerce storefront.
+Davilanco's responsive Nigerian e-commerce storefront and Cloudflare Pages application.
 
-## Project structure
+## Frontend structure
+- Root pages: storefront, authentication, product detail, categories, cart, checkout and payment result.
+- `dashboard/`: customer overview, orders, referrals and messages.
+- `seller/`: seller overview, product management and order fulfilment.
+- `admin/`: moderation, orders, users, sellers, messages, analytics and API diagnostics.
+- One shared stylesheet: `css/style.css`.
+- One shared frontend controller: `js/script.js`.
 
-- `index.html`, account, product, cart, checkout and payment pages at the root.
-- `dashboard/`, `seller/`, and `admin/` for role-specific experiences.
-- `css/style.css` and `js/script.js` are the only shared frontend stylesheet and script.
-- `functions/` contains the Cloudflare Pages API and shared backend modules.
-- `migrations/` contains additive D1 schema migrations.
-- `docs/` contains implementation notes and operational documentation.
+## Backend
+Cloudflare Pages Functions are kept under `functions/api/`; reusable auth, payment and AliExpress logic is under `functions/lib/`. The frontend currently calls same-origin `/api/*` endpoints. The move to `https://api.davilanco.com` is a separate future task and is intentionally not part of this phase.
 
-## Current implementation phase
+## Integrations
+- D1 for users, sessions, products, carts, orders, messages and supplier data.
+- Resend for email verification.
+- Paystack for online payments.
+- Quickteller / Interswitch Web Checkout for online payments.
+- Manual bank transfer with administrator confirmation.
+- AliExpress OAuth, product import, freight, supplier orders and tracking.
 
-The first phase recreates the storefront and existing Pages API locally in this repository. A later phase will move frontend API calls to the central API domain. Do not configure the central API in this phase.
+## Before deployment
+Read `docs/DEPLOYMENT.md`, `docs/QUICKTELLER.md`, and `migrations/README.md`. Back up and inspect the existing D1 schema before applying migrations. The only new migration currently supplied creates order tracking tables; it does not alter existing tables.
 
-## Safety
-
-Never commit secrets, credentials, production tokens, or local environment files. Preserve existing D1 data; use additive migrations only.
+Never commit secrets or local environment files. Do not reset the existing D1 database.
