@@ -78,12 +78,7 @@
       e.preventDefault();const message=$('#checkoutMessage');const button=form.querySelector('button[type=submit]');button.disabled=true;if(message)message.textContent='Preparing your order…';
       try{
         const customer=Object.fromEntries(new FormData(form));
-        const result=await request('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({customer,items:cart.map(item=>({id:item.id,quantity:item.quantity})),payment_method:customer.payment_method})});
-        if(customer.payment_method==='bank_transfer'){if(message)message.textContent='Your order has been created. Bank transfer instructions will be shown after the payment workflow is configured.';return;}
-        if(customer.payment_method==='quickteller'){if(message)message.textContent='Quickteller checkout is not activated yet. Your order has not been charged.';return;}
-        if(message)message.textContent='Order created. Connecting to Paystack…';
-        const payment=await request('/api/paystack/initialize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order_id:result.order_id||result.orderId,customer})});
-        if(payment.authorization_url)location.href=payment.authorization_url;else throw new Error('Payment provider did not return a checkout URL.');
+        if(customer.payment_method==='bank_transfer'){if(message)message.textContent='Bank transfer checkout is not activated yet. No order or charge has been created.';return;} if(customer.payment_method==='quickteller'){if(message)message.textContent='Quickteller checkout is being integrated. No order or charge has been created.';return;} if(message)message.textContent='Connecting securely to Paystack…'; const payment=await request('/api/paystack/initialize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({customer,items:cart.map(item=>({productId:item.id,quantity:item.quantity}))})}); if(payment.authorization_url)location.href=payment.authorization_url;else throw new Error('Payment provider did not return a checkout URL.');
       }catch(error){if(message)message.textContent=error.message;button.disabled=false;}
     });
   }
@@ -101,7 +96,7 @@
     if(!location.pathname.endsWith('/payment-success.html'))return;
     const reference=new URLSearchParams(location.search).get('reference')||new URLSearchParams(location.search).get('trxref');const message=$('#paymentMessage'),title=$('#paymentTitle');
     if(!reference){if(title)title.textContent='Payment reference missing';if(message)message.textContent='We could not identify this transaction.';return;}
-    request('/api/paystack/verify?reference='+encodeURIComponent(reference)).then(data=>{if(title)title.textContent='Payment confirmed';if(message)message.textContent='Your payment was verified. Order: '+(data.order_id||data.orderId||'confirmed');localStorage.removeItem(CART_KEY);updateCartCount();}).catch(error=>{if(title)title.textContent='Payment not confirmed';if(message)message.textContent=error.message;});
+    request('/api/paystack/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({reference})}).then(data=>{if(title)title.textContent='Payment confirmed';if(message)message.textContent='Your payment was verified. Order: '+(data.order_id||data.orderId||'confirmed');localStorage.removeItem(CART_KEY);updateCartCount();}).catch(error=>{if(title)title.textContent='Payment not confirmed';if(message)message.textContent=error.message;});
   }
   document.addEventListener('DOMContentLoaded',()=>{updateCartCount();initNavigation();loadProducts();initCart();initProductDetail();initAuthForms();initCheckout();initVerifyToken();initResendVerification();initPaymentReturn();const year=$('#year');if(year)year.textContent=new Date().getFullYear();});
 })();
