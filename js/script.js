@@ -87,6 +87,11 @@
       }catch(error){if(message)message.textContent=error.message;button.disabled=false;}
     });
   }
+  function initVerifyToken(){
+    if(!location.pathname.endsWith('/verify-email.html'))return;
+    const token=new URLSearchParams(location.search).get('token');const form=$('#resendForm');const message=$('#formMessage');
+    if(token){if(form)form.hidden=true;if(message)message.textContent='Verifying your email…';request('/api/auth/verify-email',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token})}).then(data=>{if(message)message.textContent=data.message||'Email verified. You can now sign in.';if(form)form.hidden=true;}).catch(error=>{if(message)message.textContent=error.message;});}
+  }
   function initResendVerification(){
     const form=$('#resendForm');if(!form)return;
     const email=new URLSearchParams(location.search).get('email');if(email&&form.elements.email)form.elements.email.value=email;
@@ -98,5 +103,5 @@
     if(!reference){if(title)title.textContent='Payment reference missing';if(message)message.textContent='We could not identify this transaction.';return;}
     request('/api/paystack/verify?reference='+encodeURIComponent(reference)).then(data=>{if(title)title.textContent='Payment confirmed';if(message)message.textContent='Your payment was verified. Order: '+(data.order_id||data.orderId||'confirmed');localStorage.removeItem(CART_KEY);updateCartCount();}).catch(error=>{if(title)title.textContent='Payment not confirmed';if(message)message.textContent=error.message;});
   }
-  document.addEventListener('DOMContentLoaded',()=>{updateCartCount();initNavigation();loadProducts();initCart();initProductDetail();initAuthForms();initCheckout();initResendVerification();initPaymentReturn();const year=$('#year');if(year)year.textContent=new Date().getFullYear();});
+  document.addEventListener('DOMContentLoaded',()=>{updateCartCount();initNavigation();loadProducts();initCart();initProductDetail();initAuthForms();initCheckout();initVerifyToken();initResendVerification();initPaymentReturn();const year=$('#year');if(year)year.textContent=new Date().getFullYear();});
 })();
