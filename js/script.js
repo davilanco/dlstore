@@ -102,7 +102,7 @@
   }
   async function fillList(selector,path,mapper,empty){
     const host=$(selector);if(!host)return;
-    try{const data=await request(path);const rows=Array.isArray(data)?data:(data.orders||data.products||data.users||data.messages||data.applications||[]);host.innerHTML=rows.length?rows.map(mapper).join(''):('<p class="muted">'+empty+'</p>');}
+    try{const data=await request(path);const rows=Array.isArray(data)?data:(data.orders||data.products||data.users||data.messages||data.applications||data.requests||[]);host.innerHTML=rows.length?rows.map(mapper).join(''):('<p class="muted">'+empty+'</p>');}
     catch(error){host.textContent=error.message;}
   }
   function initAliExpressAdmin(){
@@ -136,7 +136,6 @@
     fillList('#adminSellers','/api/seller/applications',a=>'<article class="panel"><strong>'+escapeHTML(a.business_name)+'</strong><p>'+escapeHTML(a.user_name)+' · '+escapeHTML(a.user_email)+'</p><p>'+escapeHTML(a.details)+'</p><p>Status: '+escapeHTML(a.status)+'</p>'+(a.status==='pending'?'<button data-seller-decision="'+escapeHTML(a.id)+'" data-status="approved">Approve</button> <button data-seller-decision="'+escapeHTML(a.id)+'" data-status="rejected">Reject</button>':'')+'</article>','No seller applications.');
     if($('#stockRequests'))fillList('#stockRequests','/api/products/stock-requests',r=>'<article class="panel"><strong>'+escapeHTML(r.product_name)+'</strong><p>'+escapeHTML(r.seller_name||'Your store')+' · '+escapeHTML(r.adjustment_type)+' '+escapeHTML(r.quantity)+' · '+escapeHTML(r.reason)+'</p><p class="muted">Current stock: '+escapeHTML(r.current_stock)+' · '+escapeHTML(r.status)+'</p>'+(r.status==='pending'?'<button data-stock-decision="'+escapeHTML(r.id)+'" data-decision="approve">Approve</button> <button data-stock-decision="'+escapeHTML(r.id)+'" data-decision="reject">Reject</button>':'')+'</article>','No stock requests.');
     fillList('#adminProducts','/api/products',p=>'<article class="panel"><strong>'+escapeHTML(p.name)+'</strong><p>'+money(p.price)+' · '+escapeHTML(p.category)+' · stock '+escapeHTML(p.stock)+' · '+escapeHTML(p.status)+'</p>'+(p.status==='pending'?'<button data-product-status="'+escapeHTML(p.id)+'" data-status="active">Approve</button> <button data-product-status="'+escapeHTML(p.id)+'" data-status="rejected">Reject</button>':'')+'</article>','No products found.');
-    fillList('#analyticsPanel','/api/analytics',()=>'', 'Analytics unavailable.').catch(()=>{});
     if($('#analyticsPanel'))request('/api/analytics').then(d=>{$('#analyticsPanel').innerHTML=Object.entries(d.stats||{}).map(([k,v])=>'<p><span>'+escapeHTML(k.replaceAll('_',' '))+'</span> <strong>'+escapeHTML(v)+'</strong></p>').join('');}).catch(e=>$('#analyticsPanel').textContent=e.message);
     if($('#apiStatus'))request('/api/session').then(d=>{$('#apiStatus').textContent=d.ok&&d.user?'Session active for '+d.user.email:'No active session';}).catch(e=>$('#apiStatus').textContent=e.message);
     if($('#referralCode'))request('/api/referrals').then(d=>{$('#referralCode').textContent='Code: '+d.referral_code+' · Successful referrals: '+d.referral_count+' · Link: '+location.origin+'/register.html?ref='+encodeURIComponent(d.referral_code);}).catch(e=>$('#referralCode').textContent=e.message);
