@@ -70,7 +70,7 @@ export async function onRequest({ request, env }) {
       if (!product) {
         return json({ error: 'Product not found.' }, 404);
       }
-      if (product.status !== 'active') {
+      if (!['active', 'approved'].includes(String(product.status).toLowerCase())) {
         return json({ error: 'Product not available.' }, 400);
       }
 
@@ -116,7 +116,7 @@ export async function onRequest({ request, env }) {
           `SELECT id, stock, status FROM products WHERE id = ?`
         ).bind(productId).first();
 
-        if (!product || product.status !== 'active') continue;
+        if (!product || !['active', 'approved'].includes(String(product.status).toLowerCase())) continue;
 
         // Don't exceed stock when merging
         const existing = await env.DB.prepare(
