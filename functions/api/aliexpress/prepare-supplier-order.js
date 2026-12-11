@@ -90,11 +90,11 @@ export async function onRequest({ request, env }) {
       !items.results.length ||
       Number(localItemCount?.total || 0) !== items.results.length ||
       items.results.some(
-        x => !x.ae_product_id || !x.ae_sku_id
+        x => !x.ae_product_id || !x.ae_sku_id || !(Number(x.supplier_price) > 0) || !x.supplier_currency
       )
     ) {
       return json({
-        error: 'Every item must be linked to an AliExpress product and an available SKU before supplier review.'
+        error: 'Every order item must have an AliExpress product, one available SKU, and a known supplier price/currency before supplier review.'
       }, 409);
     }
 
