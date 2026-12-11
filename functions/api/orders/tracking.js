@@ -5,8 +5,8 @@ async function canManageOrder(env,user,orderId) {
   const order=await env.DB.prepare('SELECT id FROM orders WHERE id=?').bind(orderId).first();
   if(!order)return false;
   if(user.role==='admin')return true;
-  const owned=await env.DB.prepare('SELECT 1 AS ok FROM order_items i JOIN products p ON p.id=i.product_id WHERE i.order_id=? AND p.seller_id=? LIMIT 1').bind(orderId,user.id).first();
-  return !!owned;
+  const owned=await env.DB.prepare('SELECT COUNT(*) AS total_items,SUM(CASE WHEN p.seller_id=? THEN 1 ELSE 0 END) AS owned_items FROM order_items i JOIN products p ON p.id=i.product_id WHERE i.order_id=?').bind(user.id,orderId).first();
+  return Number(owned?.total_items||0)>0 && Number(owned?.owned_items||0)===Number(owned?.total_items||0);
 }
 export async function onRequest({request,env}) {
   try {
