@@ -48,3 +48,18 @@ CREATE TABLE IF NOT EXISTS order_tracking_events (
 );
 CREATE INDEX IF NOT EXISTS order_tracking_events_order_idx
   ON order_tracking_events(order_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS aliexpress_webhook_messages (
+  idempotency_key TEXT PRIMARY KEY,
+  message_type INTEGER NOT NULL,
+  seller_id TEXT NOT NULL DEFAULT '',
+  trade_order_id TEXT NOT NULL DEFAULT '',
+  payload_json TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  attempts INTEGER NOT NULL DEFAULT 0,
+  received_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  processed_at TEXT,
+  error_message TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS aliexpress_webhook_queue_idx
+  ON aliexpress_webhook_messages(status, received_at);
