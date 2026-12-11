@@ -69,5 +69,34 @@
     $('#registerForm')?.addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,msg=$('#formMessage');const body=Object.fromEntries(new FormData(form));try{await request('/api/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(msg)msg.textContent='Account created. Check your email to verify it.';location.href='/verify-email.html?email='+encodeURIComponent(body.email||'');}catch(err){if(msg)msg.textContent=err.message;}});
   }
   document.addEventListener('click',e=>{const button=e.target.closest('[data-add]');if(button){const p=products.find(x=>String(x.id)===button.dataset.add);if(p)addToCart(p);}});
-  document.addEventListener('DOMContentLoaded',()=>{updateCartCount();initNavigation();loadProducts();initCart();initProductDetail();initAuthForms();const year=$('#year');if(year)year.textContent=new Date().getFullYear();});
+  function initCheckout(){
+    const form=$('#checkoutForm');if(!form)return;
+    const cart=readCart();const summary=$('#checkoutSummary');const total=cart.reduce((sum,item)=>sum+item.price*item.quantity,0);
+    if(summary)summary.innerHTML=cart.length?cart.map(item=>'<p>'+escapeHTML(item.name)+' × '+item.quantity+' <strong>'+money(item.price*item.quantity)+'</strong></p>').join('')+'<hr><h3>'+money(total)+'</h3>':'<p>Your bag is empty.</p>';
+    if(!cart.length){form.querySelector('button[type=submit]').disabled=true;return;}
+    form.addEventListener('submit',async e=>{
+      e.preventDefault();const message=$('#checkoutMessage');const button=form.querySelector('button[type=submit]');button.disabled=true;if(message)message.textContent='Preparing your order…';
+      try{
+        const customer=Object.fromEntries(new FormData(form));
+        const result=await request('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({customer,items:cart.map(item=>({id:item.id,quantity:item.quantity})),payment_method:customer.payment_method})});
+        if(customer.payment_method==='bank_transfer'){if(message)message.textContent='Your order has been created. Bank transfer instructions will be shown after the payment workflow is configured.';return;}
+        if(customer.payment_method==='quickteller'){if(message)message.textContent='Quickteller checkout is not activated yet. Your order has not been charged.';return;}
+        if(message)message.textContent='Order created. Connecting to Paystack…';
+        const payment=await request('/api/paystack/initialize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order_id:result.order_id||result.orderId,customer})});
+        if(payment.authorization_url)location.href=payment.authorization_url;else throw new Error('Payment provider did not return a checkout URL.');
+      }catch(error){if(message)message.textContent=error.message;button.disabled=false;}
+    });
+  }
+  function initResendVerification(){
+    const form=$('#resendForm');if(!form)return;
+    const email=new URLSearchParams(location.search).get('email');if(email&&form.elements.email)form.elements.email.value=email;
+    form.addEventListener('submit',async e=>{e.preventDefault();const message=$('#formMessage');try{const result=await request('/api/auth/send-verification',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:form.elements.email.value.trim()})});if(message)message.textContent=result.message||'Verification email sent.';}catch(error){if(message)message.textContent=error.message;}});
+  }
+  function initPaymentReturn(){
+    if(!location.pathname.endsWith('/payment-success.html'))return;
+    const reference=new URLSearchParams(location.search).get('reference')||new URLSearchParams(location.search).get('trxref');const message=$('#paymentMessage'),title=$('#paymentTitle');
+    if(!reference){if(title)title.textContent='Payment reference missing';if(message)message.textContent='We could not identify this transaction.';return;}
+    request('/api/paystack/verify?reference='+encodeURIComponent(reference)).then(data=>{if(title)title.textContent='Payment confirmed';if(message)message.textContent='Your payment was verified. Order: '+(data.order_id||data.orderId||'confirmed');localStorage.removeItem(CART_KEY);updateCartCount();}).catch(error=>{if(title)title.textContent='Payment not confirmed';if(message)message.textContent=error.message;});
+  }
+  document.addEventListener('DOMContentLoaded',()=>{updateCartCount();initNavigation();loadProducts();initCart();initProductDetail();initAuthForms();initCheckout();initResendVerification();initPaymentReturn();const year=$('#year');if(year)year.textContent=new Date().getFullYear();});
 })();
