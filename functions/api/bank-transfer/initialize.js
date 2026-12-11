@@ -21,10 +21,16 @@ export async function onRequestPost({request,env}) {
     }
     const lines = [];
     let total = 0;
+    const quantities = new Map();
     for (const item of items) {
-      const productId = String(item.productId || item.id || '');
+      const productId = String(item.productId || item.id || '').trim();
       const quantity = Number(item.quantity);
       if (!productId || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 20) return json({error:'Invalid product or quantity.'},400);
+      const combined = (quantities.get(productId) || 0) + quantity;
+      if (combined > 20) return json({error:'Maximum quantity per product is 20.'},400);
+      quantities.set(productId,combined);
+    }
+    for (const [productId,quantity] of quantities) {
       const product = await env.DB.prepare("SELECT id,name,price,stock FROM products WHERE id=? AND lower(status) IN ('active','approved')").bind(productId).first();
       if (!product || Number(product.stock) < quantity) return json({error:'A product is unavailable or has insufficient stock.'},409);
       total += Number(product.price) * quantity;
