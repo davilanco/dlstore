@@ -9,6 +9,6 @@ Before applying a migration:
 4. Test against a copy of the existing database.
 
 ## Supplied migration
-- `0002_order_tracking.sql`: additive only; creates `order_tracking` and `order_tracking_events` with `CREATE TABLE IF NOT EXISTS`. It does not alter existing tables or data.
+- `0002_order_tracking.sql`: additive only; creates `cart_items`, `stock_requests`, `order_tracking` and `order_tracking_events` with `CREATE TABLE IF NOT EXISTS`. It does not alter existing tables or data.
 
 Apply it only after the backup and schema review. The API expects the existing users/sessions/orders/products schema used by Davilanco Shop. Cart and stock-request table definitions must also be verified against the live database before launch.
