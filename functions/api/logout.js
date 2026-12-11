@@ -1,0 +1,2 @@
+import { json, clearSessionCookie, sha256 } from '../lib/auth.js';
+export async function onRequestPost({request,env}){try{const token=request.headers.get('Cookie')?.split(';').map(x=>x.trim()).find(x=>x.startsWith('davilanco_session='))?.slice('davilanco_session='.length);if(token&&env.DB)await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(await sha256(token)).run();return json({ok:true},200,{'Set-Cookie':clearSessionCookie()});}catch(error){console.error('[logout]',error);return json({error:'Could not sign out.'},500);}}
