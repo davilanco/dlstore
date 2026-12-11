@@ -64,7 +64,19 @@ export async function onRequest({ request, env }) {
            FROM aliexpress_product_skus s
            WHERE s.product_id=oi.product_id
            AND s.is_available=1
-         ) AS sku_count
+         ) AS sku_count,
+         (
+           SELECT s.supplier_price
+           FROM aliexpress_product_skus s
+           WHERE s.product_id=oi.product_id AND s.is_available=1
+           ORDER BY s.available_stock DESC LIMIT 1
+         ) AS supplier_price,
+         (
+           SELECT s.supplier_currency
+           FROM aliexpress_product_skus s
+           WHERE s.product_id=oi.product_id AND s.is_available=1
+           ORDER BY s.available_stock DESC LIMIT 1
+         ) AS supplier_currency
        FROM order_items oi
        JOIN aliexpress_products ap
          ON ap.product_id=oi.product_id
@@ -144,8 +156,8 @@ export async function onRequest({ request, env }) {
           x.ae_product_id,
           x.ae_sku_id,
           x.quantity,
-          x.unit_price,
-          'NGN'
+          x.supplier_price,
+          x.supplier_currency || 'USD'
         )
         .run();
     }
