@@ -20,7 +20,7 @@ Never commit secrets or local `.dev.vars` files.
 1. Back up the existing D1 database.
 2. Inspect the live schema for users, sessions, products, orders, order_items, cart_items, seller_applications, messages, processed_webhooks, stock_requests and AliExpress tables.
 3. Confirm that the existing schema matches the SQL assumptions in the functions.
-4. `migrations/0002_order_tracking.sql` creates only two new tracking tables with `IF NOT EXISTS`; it does not modify existing tables.
+4. `migrations/0002_order_tracking.sql` creates cart, stock-request and tracking tables with `IF NOT EXISTS`; it does not alter existing tables or data.
 5. Apply that migration only after the backup and schema review.
 
 ## Payment testing
