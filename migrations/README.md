@@ -1,12 +1,14 @@
 # D1 migrations
 
-The destination repository has not yet been given a destructive or schema-rewriting migration. The existing Davilanco D1 database already contains live commerce and AliExpress tables, and the exact definitions of every existing table must be inspected before adding indexes or changing constraints.
+The existing Davilanco D1 database contains live commerce and AliExpress tables. Never reset, drop, recreate or rename populated tables as part of this project.
 
-Before the first migration is applied:
+Before applying a migration:
 1. Export/backup the current D1 database.
-2. Capture `PRAGMA table_info(...)` for users, sessions, products, cart_items, orders, order_items, seller_applications, messages, stock_requests and every AliExpress table.
-3. Compare the live schema with the SQL assumptions in the copied API handlers.
-4. Write only additive, idempotent migrations; do not drop, recreate, rename or reset populated tables.
-5. Test migrations against a copy of the existing database before production.
+2. Capture `PRAGMA table_info(...)` for users, sessions, products, cart_items, orders, order_items, seller_applications, messages, processed_webhooks, stock_requests and all AliExpress tables.
+3. Compare the live schema with the SQL assumptions in the API handlers.
+4. Test against a copy of the existing database.
 
-The auth implementation expects the `users` and `sessions` columns defined in the Davilanco Shop schema. Other API handlers must be reconciled with the live table definitions before production deployment.
+## Supplied migration
+- `0002_order_tracking.sql`: additive only; creates `order_tracking` and `order_tracking_events` with `CREATE TABLE IF NOT EXISTS`. It does not alter existing tables or data.
+
+Apply it only after the backup and schema review. The API expects the existing users/sessions/orders/products schema used by Davilanco Shop. Cart and stock-request table definitions must also be verified against the live database before launch.
