@@ -123,11 +123,10 @@ export async function onRequest({ request, env }) {
         }
       }
 
-      await env.DB.prepare(`
-        UPDATE orders
-        SET status = ?, updated_at = CURRENT_TIMESTAMP
-        WHERE id = ?
-      `).bind(data.status, data.orderId).run();
+      await env.DB.batch([
+        env.DB.prepare(`UPDATE orders SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(data.status,data.orderId),
+        env.DB.prepare(`INSERT INTO order_tracking_events(id,order_id,status,note,created_by) VALUES(?,?,?,?,?)`).bind(crypto.randomUUID(),data.orderId,data.status,'Order status updated by store operations.',actor.id)
+      ]);
 
       return json({ ok: true });
     }
