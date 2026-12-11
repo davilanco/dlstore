@@ -85,6 +85,8 @@ export async function onRequestPost({ request, env }) {
       return json({ error: 'Order not found.' }, 404);
     }
 
+    if (order.payment_status === 'paid') return json({ received: true, duplicate: true, payment_status: 'paid' });
+
     // Verify directly with Paystack before changing the database.
     const response = await fetch(
       'https://api.paystack.co/transaction/verify/' +
@@ -131,7 +133,12 @@ export async function onRequestPost({ request, env }) {
     const orderItems = await env.DB.prepare('SELECT product_id, quantity FROM order_items WHERE order_id = ?').bind(order.id).all();
     const statements = [env.DB.prepare(`UPDATE orders SET payment_status = 'paid', status = 'approved', updated_at = CURRENT_TIMESTAMP WHERE id = ? AND payment_status != 'paid'`).bind(order.id)];
     for (const item of orderItems.results || []) statements.push(env.DB.prepare('UPDATE products SET stock = MAX(0, stock - ?) WHERE id = ?').bind(item.quantity, item.product_id));
-    await env.DB.batch(statements);
+    try {
+      await env.DB.batch(statements);
+    } catch (error) {
+      await env.DB.prepare('DELETE FROM processed_webhooks WHERE idempotency_key=?').bind(idempotencyKey).run().catch(() => {});
+      throw error;
+    }
 
     return json({
       received: true,
