@@ -73,8 +73,10 @@ export async function onRequest({ request, env }) {
       .bind(local.id)
       .all();
 
+    const localItemCount = await env.DB.prepare('SELECT COUNT(*) AS total FROM order_items WHERE order_id=?').bind(local.id).first();
     if (
       !items.results.length ||
+      Number(localItemCount?.total || 0) !== items.results.length ||
       items.results.some(
         x => !x.ae_product_id || !x.ae_sku_id
       )
