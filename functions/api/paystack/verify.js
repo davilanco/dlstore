@@ -48,6 +48,8 @@ export async function onRequest({ request, env }) {
       !response.ok ||
       !result.status ||
       result.data.status !== 'success' ||
+      result.data.reference !== reference ||
+      String(result.data.currency || 'NGN').toUpperCase() !== 'NGN' ||
       result.data.amount !== Math.round(order.total * 100)
     ) {
       return json({
