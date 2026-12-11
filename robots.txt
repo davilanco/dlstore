@@ -4,4 +4,6 @@ Disallow: /dashboard/
 Disallow: /seller/
 Disallow: /admin/
 Disallow: /api/
+Disallow: /verify-email.html
+Disallow: /payment-success.html
 Sitemap: https://shop.davilanco.com/sitemap.xml
