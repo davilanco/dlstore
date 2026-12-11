@@ -47,7 +47,7 @@ export async function onRequest({ request, env }) {
       const product = await env.DB.prepare(`
         SELECT id, name, price, stock
         FROM products
-        WHERE id = ? AND status = 'active'
+        WHERE id = ? AND lower(status) IN ('active','approved')
       `).bind(item.productId).first();
 
       const quantity = Math.max(
