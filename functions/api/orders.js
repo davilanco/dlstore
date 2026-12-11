@@ -8,6 +8,36 @@ export async function onRequest({ request, env }) {
     const path = url.pathname.replace(/^\/api\/orders\/?/, '');
     const method = request.method;
 
+    // Admin confirms a bank transfer only after checking the bank statement.
+    if (path === 'confirm-transfer' && method === 'PATCH') {
+      const admin = await requireUser(request, env, ['admin']);
+      const data = await body(request);
+      const orderId = String(data.orderId || '').trim();
+      if (!orderId) return json({error:'Order ID is required.'},400);
+      const order = await env.DB.prepare('SELECT id,order_number,payment_reference,payment_status FROM orders WHERE id=?').bind(orderId).first();
+      if (!order) return json({error:'Order not found.'},404);
+      if (!String(order.payment_reference || '').startsWith('DVLBT-')) return json({error:'This order is not a bank-transfer order.'},400);
+      if (order.payment_status === 'paid') return json({ok:true,already_paid:true,order_number:order.order_number});
+      const items = await env.DB.prepare('SELECT product_id,quantity FROM order_items WHERE order_id=?').bind(orderId).all();
+      for (const item of items.results || []) {
+        const stock = await env.DB.prepare('SELECT stock FROM products WHERE id=?').bind(item.product_id).first();
+        if (!stock || Number(stock.stock) < Number(item.quantity)) return json({error:'Insufficient stock remains for one or more order items. Resolve stock before confirming this transfer.'},409);
+      }
+      const key = 'bank-transfer:' + order.payment_reference;
+      const marker = await env.DB.prepare("INSERT OR IGNORE INTO processed_webhooks(idempotency_key,event_type) VALUES(?,'manual.bank_transfer')").bind(key).run();
+      if (!marker.meta?.changes) return json({error:'This transfer confirmation is already being processed. Refresh the order.'},409);
+      try {
+        const statements = [env.DB.prepare("UPDATE orders SET payment_status='paid',status='approved',updated_at=CURRENT_TIMESTAMP WHERE id=? AND payment_status='pending'").bind(orderId)];
+        for (const item of items.results || []) statements.push(env.DB.prepare('UPDATE products SET stock=stock-? WHERE id=? AND stock>=?').bind(item.quantity,item.product_id,item.quantity));
+        const results = await env.DB.batch(statements);
+        if (!results[0]?.meta?.changes || results.slice(1).some(x => !x.meta?.changes)) throw new Error('The order or stock changed before confirmation completed.');
+        return json({ok:true,order_number:order.order_number,payment_status:'paid',confirmed_by:admin.id});
+      } catch(error) {
+        await env.DB.prepare('DELETE FROM processed_webhooks WHERE idempotency_key=?').bind(key).run().catch(()=>{});
+        throw error;
+      }
+    }
+
     // ==========================================
     // GET /api/orders
     // ==========================================
